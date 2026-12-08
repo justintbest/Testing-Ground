@@ -1,0 +1,59 @@
+00:00.395  blend            | Read blend: "/tmp/claude-0/s/035036042255/scratchpad/hoop/bball_hoop_print_5in.blend"
+MATRICES identity: True True
+SIZE print   mm [ 41.93 113.3  127.  ] min [-20.97 -56.51  -0.  ] height 127.00 mm = 5.000 in
+SIZE original mm (no net) [ 41.22 112.89 126.65] min [-20.61 -56.44   0.  ]
+THICKNESS by surface area: <0.40 0.01%, 0.40-0.60 0.00%, 0.60-0.80 5.15%, 0.80-1.0 1.38%, 1.0-2.0 28.31%, >2.0 65.15%
+THIN <0.6 mm: 0.66 mm2 of 10743 mm2; <0.4 mm: 0.55 mm2
+   thin spot 0.11 mm2 at [ -2.4 -18.9   0.2] -> Metal_Dark  min t in cell 0.00
+   thin spot 0.1 mm2 at [-10.8 -30.8   0.2] -> Metal_Dark  min t in cell 0.16
+   thin spot 0.08 mm2 at [ -2.7 -56.4   0.2] -> Metal_Dark  min t in cell 0.12
+   thin spot 0.06 mm2 at [  7.5 -18.9   0.1] -> Metal_Dark  min t in cell 0.02
+   thin spot 0.06 mm2 at [  3.5 -23.1  48.5] -> Metal_Dark  min t in cell 0.25
+   thin spot 0.04 mm2 at [-12.3 -20.9   0.3] -> Metal_Dark  min t in cell 0.01
+   thin spot 0.03 mm2 at [  7.3 -56.4   0.1] -> Metal_Dark  min t in cell 0.30
+   thin spot 0.02 mm2 at [-4.5 49.  76.7] -> Net  min t in cell 0.07
+   thin spot 0.02 mm2 at [ -2.6 -19.1  48.5] -> Metal_Dark  min t in cell 0.50
+   thin spot 0.02 mm2 at [  3.6 -19.3  48.5] -> Metal_Dark  min t in cell 0.05
+OVERHANG >45deg: 553 mm2 (5.1% of surface); by part: Metal_Light 275, Metal_Dark 137, Aluminum 94, Orange 37, Net 8, Glazing 0
+   overhang 21.56 mm2 at [ 1.8 33.  72.5] -> Metal_Light
+   overhang 20.2 mm2 at [-1.7 33.  72.5] -> Metal_Light
+   overhang 18.77 mm2 at [ 1.7 38.7 73. ] -> Metal_Light
+   overhang 18.55 mm2 at [-1.7 38.7 73. ] -> Metal_Light
+   overhang 15.58 mm2 at [-1.4 27.5 72.3] -> Metal_Light
+   overhang 14.54 mm2 at [ 1.5 27.6 72.3] -> Metal_Light
+   overhang 13.37 mm2 at [ 1.7  9.6 73. ] -> Metal_Light
+   overhang 13.23 mm2 at [-2.  45.5 76.3] -> Orange
+BED contact area 788 mm2; lowest z -0.000
+VOLUME 13.11 cm3 (~16.3 g PLA solid); COM [ -0.  -14.8  32.6]; footprint x -12.8..12.5 y -56.5..-18.8; COM over footprint: False
+ACC print->original (mm) p50 0.358 p90 0.367 p99 0.369 max 0.403; >1 mm: 0.000%
+ACC original->print, outside the print (mm) p50 0.000 p90 0.000 p99 0.009 max 0.733; points >0.6 mm outside: 2 of 146075
+   missing (pts) 2 at [  0.9 -28.3  65.6] -> Metal_Light
+PART Aluminum     print size [41.9 78.4 92.7] original size [41.2 77.7 92.7]
+PART Glazing      print size [35.1  1.7 25.1] original size [37.2  1.  27.2]
+PART Metal_Dark   print size [ 41.3 100.2 127. ] original size [ 40.6  99.8 126.7]
+PART Metal_Light  print size [14.2 73.5 77.2] original size [14.2 72.8 87.7]
+PART Net          print size [10.8 10.9  2.6] original size None
+PART Orange       print size [11.2 13.8  5.4] original size [10.5 13.8  5.1]
+KEPT base: 15960 print vertices; signed deviation from the original (mm) p1 -0.010 p5 -0.009 p50 0.000 p95 0.009 p99 0.010 max |0.190|; over 0.12: 0.06%
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+00:09.951  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_print_front34.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_print_front34.png
+00:11.183  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_print_back34.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_print_back34.png
+00:12.471  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_compare_side.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_compare_side.png
+00:13.801  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_compare_front.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_compare_front.png
+00:15.684  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_closeup_print.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_closeup_print.png
+00:16.839  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_closeup_original.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_closeup_original.png
+00:18.328  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_thickness_front34.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_thickness_front34.png
+00:19.598  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_thickness_back34.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_thickness_back34.png
+00:21.124  render           | Saved: '/tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_overhang_below.png'
+WROTE /tmp/claude-0/s/035036042255/scratchpad/hoop/check/hoop_overhang_below.png
+CHECK_DONE
