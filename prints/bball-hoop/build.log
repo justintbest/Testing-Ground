@@ -1,22 +1,24 @@
-00:00.357  blend            | Read blend: "/home/user/Testing-Ground/BBall Hoop.blend"
+00:00.353  blend            | Read blend: "/home/user/Testing-Ground/BBall Hoop.blend"
 HOOP real height 4.976 m -> 127.0 mm, scale 1:39.2; net faces left out 10209 [0s]
-PARTS 33: kept as is 3, thickened to >= 0.72 mm 30 [1s]
+PARTS 33: kept as is 1, thickened to >= 0.72 mm 32 [1s]
 GRID (363, 962, 1077) = 376M voxels at 0.12 mm [1s]
-VOXELS exact surface 303975; thin parts: 47575845 surface samples, 3316277 voxels measured, 2011077 inside the 0.36 mm offset core [55s]
-SHELLS_BEFORE 1; main 12705.0 mm3; loose pieces (mm3, centre mm): [] [75s]
-FIELD sealed cavities filled 131.4 mm3; pieces 1 -> 1 [98s]
-FLAT bottom: 35070 columns filled down to the bed (76.19 mm3), bed contact now 819 mm2 [99s]
-SURFACE 1659166 triangles before decimation [105s]
-FIT solid was 127.35 mm tall -> 127.00 mm (uniform scale 0.99723); final scale 1:39.3; bottom moved +0.063 mm to z = 0 [105s]
-CHECK_F32 vertices 299970, distinct as float32 299970 (coincident 0) [123s]
-CHECK tris 600000 open_edges 0 non_manifold_edges 0 volume_cm3 13.23 [123s]
-SIZE_MM [41.93, 113.28, 127.0] (height 127.0 mm = 5.000 in) [123s]
-LOOSE_DROPPED 0 pieces, 0 of them >= 0.5 mm3: [] [123s]
+EXACT kept parts 1: 282886 surface voxels, 850772 band voxels; normals flipped on 0; edges with inconsistent orientation 0; 1097 near sharp edges settled by winding number [18s]
+VOXELS exact surface 282886; thin parts: 50454054 surface samples, 3431927 voxels measured, 2079279 inside the 0.36 mm offset core [64s]
+SHELLS_BEFORE 1; main 12763.8 mm3; loose pieces (mm3, centre mm): [] [83s]
+FLAT bottom at z 0.000: 55330 columns, 797 mm2 on the bed, 118.88 mm3 net added; 0 voxels below the bed plane cut [86s]
+FIELD sealed cavities filled 131.4 mm3; pieces 1 -> 1 [104s]
+SURFACE 1666706 triangles before decimation [109s]
+FIT solid was 127.35 mm tall -> 127.00 mm (uniform scale 0.99725); final scale 1:39.3; bottom moved +0.000 mm to z = 0 [109s]
+STRAYS dropped 2 slivers (faces, volume mm3, centre mm): [(8, 0.0, [np.float64(-12.77), np.float64(-19.17), np.float64(0.18)]), (16, 1e-05, [np.float64(-10.74), np.float64(-53.7), np.float64(0.19)])] [128s]
+CHECK_F32 vertices 299962, distinct as float32 299962 (coincident 0) [129s]
+CHECK tris 599976 open_edges 0 non_manifold_edges 0 volume_cm3 13.11 [129s]
+SIZE_MM [41.93, 113.3, 127.0] (height 127.0 mm = 5.000 in) [129s]
+LOOSE_DROPPED 0 pieces, 0 of them >= 0.5 mm3: [] [129s]
 Info: Saved as "bball_hoop_print_5in.blend"
-Timer 'STL Export' took 82.40 ms
+Timer 'STL Export' took 119.08 ms
 Info: File exported successfully
-SAVED /tmp/claude-0/s/035036042255/scratchpad/hoop/bball_hoop_print_5in.blend /tmp/claude-0/s/035036042255/scratchpad/hoop/bball_hoop_print_5in.stl [123s]
+SAVED /tmp/claude-0/s/035036042255/scratchpad/hoop/bball_hoop_print_5in.blend /tmp/claude-0/s/035036042255/scratchpad/hoop/bball_hoop_print_5in.stl [130s]
 
-real	2m3.599s
-user	2m44.944s
-sys	0m7.006s
+real	2m10.532s
+user	2m48.576s
+sys	0m8.596s

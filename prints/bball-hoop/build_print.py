@@ -3,10 +3,16 @@
 #   blender -b "BBall Hoop.blend" --python build_print.py -- <out.blend> <out.stl> [height_mm]
 #
 # The Rhino meshes are not print-ready: most parts are open surfaces, some are non-manifold, and at 1:39 the rim,
-# brackets and backboard glass are only 0.4-0.6 mm. So the print is rebuilt on a voxel grid:
-#   - thick, closed parts are voxelised as they are (their size doesn't change);
-#   - thin or open parts are thickened to at least MIN_WALL_MM (a uniform offset of MIN_WALL_MM / 2);
-#   - enclosed voids are filled, loose crumbs are dropped, and the surface is extracted and decimated.
+# brackets and backboard glass are only 0.4-0.6 mm. So the print is rebuilt as a field on a voxel grid, and every
+# surface in it is placed to sub-voxel accuracy (no voxel steps):
+#   - kept parts (closed and at least THIN_MM thick; in practice the base) keep their exact surface: each voxel near
+#     them gets its signed distance to the plane of the nearest triangle;
+#   - thin or open parts are thickened to at least MIN_WALL_MM: a smooth offset surface exactly MIN_WALL_MM / 2 out
+#     from the original surface (true distances from a KD-tree);
+#   - enclosed voids and sealed hollows are filled, loose crumbs are dropped;
+#   - the base underside is made flat on the bed, at its lowest point (the model's is tilted by ~1 cm, 0.3 mm here);
+#   - the surface is extracted and decimated, then fitted to exactly HEIGHT_MM with one uniform scale (thickening
+#     adds a little at the very top).
 # The net is left out: its strands come out 0.07-0.12 mm thick, far below what a 0.4 mm nozzle can print.
 import sys, math, time, collections
 import numpy as np
@@ -22,12 +28,12 @@ HEIGHT_MM = float(argv[2]) if len(argv) > 2 else 127.0   # 5 in
 
 KEEP_SIDE = -1             # which hoop: -1 = the one at -Y, +1 = the one at +Y
 VOXEL_MM = 0.12            # grid size; well below the 0.4 mm nozzle and typical 0.1-0.2 mm layers
-THIN_MM = 1.0              # parts thinner than this (smallest bbox side), or not closed, get thickened
+THIN_MM = 1.5              # parts thinner than this (smallest bbox side), or not closed, get thickened
+                           # (1.5, not 1.0: the 1.13 mm yoke plate has a 0.51 mm notch, the shot-clock pole is 1.0 mm)
 MIN_WALL_MM = 0.72         # thickened parts end up at least this thick (>= 0.70 mm after the final height fit)
 SAMPLE_MM = 0.07           # spacing of the surface samples the thickening distances are measured to
 DROP_MATERIALS = ("Net",)  # material-name prefixes left out
 MIN_SHELL_MM3 = 0.5        # loose pieces smaller than this are dropped and reported
-SMOOTH_SIGMA = 0.6         # voxels; softens the voxel steps before the surface is extracted
 TARGET_TRIS = 600_000      # decimate the extracted surface to about this many triangles
 FLAT_MM = 0.5              # the model's base underside tilts by ~0.3 mm: columns within this of the bed are filled down
 
@@ -112,13 +118,79 @@ def surface_samples(tri_list, step):
             out.append((C[:, None, 0] * (1 - a - b)[None] + C[:, None, 1] * a[None] + C[:, None, 2] * b[None]).reshape(-1, 3))
     return np.concatenate(out)
 
+def surface_samples_tid(T, step):
+    """Like surface_samples for one array of triangles (n, 3, 3), also returning each point's triangle index."""
+    e = np.linalg.norm(T[:, [1, 2, 0]] - T, axis=2).max(1)
+    n_sub = np.maximum(1, np.ceil(e / step).astype(int))
+    out, ids = [], []
+    for n in np.unique(n_sub):
+        sel = np.nonzero(n_sub == n)[0]
+        i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1), indexing="ij")
+        m = (i + j) <= n
+        a = (i[m] / n)[:, None]; b = (j[m] / n)[:, None]
+        for c0 in range(0, len(sel), 20000):
+            C = T[sel[c0:c0 + 20000]]
+            out.append((C[:, None, 0] * (1 - a - b)[None] + C[:, None, 1] * a[None] + C[:, None, 2] * b[None]).reshape(-1, 3))
+            ids.append(np.repeat(sel[c0:c0 + 20000], len(a)))
+    return np.concatenate(out), np.concatenate(ids)
+
+def winding(points, T):
+    """Generalised winding number of a closed, consistently oriented triangle mesh T (m, 3, 3) at the points:
+    about +-1 inside, 0 outside (Van Oosterom-Strackee solid angles)."""
+    w = np.zeros(len(points))
+    for c0 in range(0, len(points), 64):
+        p_ = points[c0:c0 + 64][:, None, :]
+        a, b, c = T[None, :, 0] - p_, T[None, :, 1] - p_, T[None, :, 2] - p_
+        la, lb, lc = (np.linalg.norm(v, axis=2) for v in (a, b, c))
+        det = np.einsum("kmi,kmi->km", a, np.cross(b, c))
+        div = la * lb * lc + np.einsum("kmi,kmi->km", a, b) * lc + np.einsum("kmi,kmi->km", a, c) * lb \
+            + np.einsum("kmi,kmi->km", b, c) * la
+        w[c0:c0 + 64] = 2 * np.arctan2(det, div).sum(1)
+    return w / (4 * np.pi)
+
 def flat_ids(pts):
     v = np.floor((pts - lo) / h).astype(np.int64)
     return (v[:, 0] * NY + v[:, 1]) * NZ + v[:, 2]
 
 B = np.zeros(shape, bool); Bf = B.reshape(-1)
-ex = np.unique(flat_ids(surface_samples(exact_tris, h * 0.5)))
-Bf[ex] = True                                         # exact parts: their surface; fill_holes fills them below
+# kept parts: their surface voxels for the topology steps (fill_holes fills them below), plus, for every voxel in a
+# band around them, the signed distance to the plane of the nearest triangle (sub-voxel surface, no voxel steps)
+g1 = np.arange(-1, 2)
+off27 = np.stack(np.meshgrid(g1, g1, g1, indexing="ij"), -1).reshape(-1, 3)
+off27f = (off27[:, 0] * NY + off27[:, 1]) * NZ + off27[:, 2]
+ex_ids, ex_band, ex_ramp = [], [], []
+n_flipped = n_badorient = n_amb = 0
+for tri in exact_tris:
+    T = P[tri]
+    nrm = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=1), 1e-12)[:, None]
+    if np.einsum("ij,ij->i", T[:, 0], np.cross(T[:, 1], T[:, 2])).sum() < 0:   # inward-facing part: flip
+        nrm = -nrm; n_flipped += 1
+    E = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]).tolist()
+    es = set(map(tuple, E)); n_badorient += sum(1 for a_, b_ in E if (b_, a_) not in es)
+    pts, tid = surface_samples_tid(T, h / 3)
+    sv = np.unique(flat_ids(pts))
+    band = np.unique((sv[:, None] + off27f[None]).ravel())
+    c = np.stack(np.unravel_index(band, shape), 1) * h + lo + h / 2
+    _, nn = cKDTree(pts).query(c, k=8, workers=-1)
+    t = tid[nn]                                                               # (n, 8) nearby triangles
+    sdk = np.einsum("nki,nki->nk", c[:, None, :] - T[t, 0], nrm[t])          # + outside, - inside, per triangle
+    sd = sdk[:, 0].copy()                                                     # plane of the nearest triangle
+    # near a sharp edge the nearest samples can belong to the wrong face; where nearby planes disagree on the
+    # side, decide inside/outside exactly (winding number) and use the closest plane for the distance
+    amb = (sdk.min(1) < 0) & (sdk.max(1) > 0)
+    if amb.any():
+        inside_ = np.abs(winding(c[amb], T)) > 0.5
+        mag = np.abs(sdk[amb]).min(1)
+        sd[amb] = np.where(inside_, -mag, mag)
+    n_amb += int(amb.sum())
+    ex_ids.append(sv); ex_band.append(band); ex_ramp.append(np.clip(0.5 - sd / h, 0, 1).astype(np.float32))
+    del pts, tid, c, nn, t, sdk, sd, amb
+ex = np.unique(np.concatenate(ex_ids)) if ex_ids else np.zeros(0, np.int64)
+Bf[ex] = True
+log(f"EXACT kept parts {len(exact_tris)}: {len(ex)} surface voxels, {sum(len(b) for b in ex_band)} band voxels; "
+    f"normals flipped on {n_flipped}; edges with inconsistent orientation {n_badorient}; "
+    f"{n_amb} near sharp edges settled by winding number")
 
 # thin parts: true distance from every nearby voxel centre to the original surface
 S = surface_samples(thick_tris, SAMPLE_MM)
@@ -141,7 +213,6 @@ inside = d <= R - h / 2                               # binary core, always with
 Bf[cid[inside]] = True
 log(f"VOXELS exact surface {len(ex)}; thin parts: {len(S)} surface samples, {len(cid)} voxels measured, "
     f"{int(inside.sum())} inside the {R:.2f} mm offset core")
-del ex
 
 # ---- 3. fill enclosed voids, keep one piece ----
 B = ndimage.binary_fill_holes(B)
@@ -158,14 +229,43 @@ solid = lab == main
 del lab
 
 # ---- 4. surface ----
-# exact parts and filled interiors: the kept voxels, lightly smoothed
-F = ndimage.gaussian_filter(solid.astype(np.float32), SMOOTH_SIGMA)
+# start from the kept voxels (filled interiors stay solid); the surfaces come from the ramps below
+F = solid.astype(np.float32)
+Ff = F.reshape(-1)
+# kept parts: their surface voxels take the signed-distance ramp in place of the on/off voxel
+Ff[ex] = 0.0
+for sv_, band_, ramp_ in zip(ex_ids, ex_band, ex_ramp):
+    if solid.reshape(-1)[sv_].any():                  # only parts that are in the kept piece
+        Ff[band_] = np.maximum(Ff[band_], ramp_)
+del ex_ids, ex_band, ex_ramp, ex
 # thin parts: a sub-voxel ramp whose 0.5 level is exactly R from the original surface (only parts kept in step 3)
 keep = np.isfinite(d) & solid.reshape(-1)[S_vox[np.minimum(near, len(S) - 1)]]
 ramp = np.clip(0.5 + (R - d[keep]) / h, 0, 1).astype(np.float32)
-Ff = F.reshape(-1)
 Ff[cid[keep]] = np.maximum(Ff[cid[keep]], ramp)
 del d, near, cid, keep, ramp, S, S_vox
+# flat bottom: every column whose lowest solid lies within FLAT_MM of the bed is filled down to one bed plane at
+# the model's lowest point (the original's underside is tilted, up to ~0.3 mm at print scale); the plane is a
+# sub-voxel ramp too, so the whole underside comes out at exactly one height
+Fb = F > 0.5
+has = Fb.any(axis=2); kz = np.argmax(Fb, axis=2); del Fb
+k0 = int(kz[has].min()); kf = int(round(FLAT_MM / h))
+cols = has & (kz - k0 <= kf)
+# leave the outermost ring of columns alone: the base's own rounded bottom edge stays as modelled (filling it would
+# give the lip a voxel-stepped outline in plan)
+cols = ndimage.binary_erosion(cols, iterations=1)
+Z_BED = float(P[:, 2].min())
+bed = np.clip(0.5 + (lo[2] + (np.arange(NZ) + 0.5) * h - Z_BED) / h, 0, 1).astype(np.float32)
+zz = np.arange(NZ)[None, None, :]
+fill = cols[:, :, None] & (zz >= k0 - 2) & (zz <= kz[:, :, None])
+before = float((F > 0.5).sum())
+F[fill] = np.maximum(F[fill], np.broadcast_to(bed[None, None, :], F.shape)[fill]); del fill, zz
+# and cut at the bed plane: nothing may reach below the model's lowest point (a voxel-deep lip formed round the
+# base outline without this)
+kc = k0 + 2
+cut = int(((F[:, :, :kc] > 0.5) & (bed[None, None, :kc] <= 0.5)).sum())
+F[:, :, :kc] = np.minimum(F[:, :, :kc], bed[None, None, :kc])
+log(f"FLAT bottom at z {Z_BED:.3f}: {int(cols.sum())} columns, {int(cols.sum()) * h * h:.0f} mm2 on the bed, "
+    f"{(float((F > 0.5).sum()) - before) * h ** 3:.2f} mm3 net added; {cut} voxels below the bed plane cut")
 # clean up the final field itself: the full offset can seal openings the core left open (e.g. open tube ends),
 # so fill any sealed cavities, keep only the main piece, and keep values off the exact surface level
 Fb = F > 0.5
@@ -181,23 +281,12 @@ del lab2
 # that coincide once stored as float32 (STL): push such values to the solid side, giving a tiny solid bridge
 F[np.abs(F - 0.5) < 0.01] = np.float32(0.51)
 log(f"FIELD sealed cavities filled {cav * h ** 3:.1f} mm3; pieces {n2} -> 1")
-# flat bottom: fill every column whose lowest solid lies within FLAT_MM of the bed plane down to that plane,
-# so the whole base underside sits on the bed (the original's underside is tilted, up to ~0.3 mm at print scale)
-Fb = F > 0.5
-has = Fb.any(axis=2); kz = np.argmax(Fb, axis=2); del Fb
-k0 = int(kz[has].min()); kf = int(round(FLAT_MM / h))
-cols = has & (kz > k0) & (kz - k0 <= kf)
-zz = np.arange(NZ)[None, None, :]
-fill = cols[:, :, None] & (zz >= k0) & (zz < kz[:, :, None])
-n_fill = int(fill.sum()); F[fill] = 1.0; del fill, zz
-log(f"FLAT bottom: {int(cols.sum())} columns filled down to the bed ({n_fill * h ** 3:.2f} mm3), "
-    f"bed contact now {int((has & (kz - k0 <= kf)).sum()) * h * h:.0f} mm2")
 nz = np.argwhere(F > 0.01); a0 = np.maximum(nz.min(0) - 3, 0); a1 = nz.max(0) + 4; del nz, solid
 sub = F[a0[0]:a1[0], a0[1]:a1[1], a0[2]:a1[2]]
 del F
 verts, faces, _, _ = measure.marching_cubes(np.pad(sub, 1), level=0.5, spacing=(h, h, h))
 del sub
-verts += lo + (a0 - 1) * h
+verts += lo + (a0 - 1) * h + h / 2                   # grid point i is the centre of voxel i: lo + (i + 1/2) h
 log(f"SURFACE {len(faces)} triangles before decimation")
 # thickening adds a little at the very top, so fit the finished solid to the exact height (one uniform scale)
 Z0 = float(verts[:, 2].min()); FIT = HEIGHT_MM / (float(verts[:, 2].max()) - Z0)
@@ -219,6 +308,30 @@ if len(pm.polygons) > TARGET_TRIS:
     mod = pr.modifiers.new("Decimate", 'DECIMATE'); mod.ratio = TARGET_TRIS / len(pm.polygons)
     bpy.context.view_layer.objects.active = pr; pr.select_set(True)
     bpy.ops.object.modifier_apply(modifier=mod.name)
+# marching cubes + decimation can leave zero-volume slivers where several surfaces meet (seen at the base's
+# bottom edge): drop every mesh piece but the main body, provided each is negligible, and log them
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+nv = len(pm.vertices)
+ev = np.empty(len(pm.edges) * 2, np.int64); pm.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
+ncomp, vlab = connected_components(coo_matrix((np.ones(len(ev)), (ev[:, 0], ev[:, 1])), shape=(nv, nv)), directed=False)
+strays = []
+if ncomp > 1:
+    main_c = np.argmax(np.bincount(vlab))
+    bm2 = bmesh.new(); bm2.from_mesh(pm); bm2.verts.ensure_lookup_table()
+    drop_f = []
+    for k in range(ncomp):
+        if k == main_c:
+            continue
+        fs = list({f for v in np.nonzero(vlab == k)[0] for f in bm2.verts[v].link_faces})
+        vol_k = abs(sum(f.verts[0].co.dot(f.verts[1].co.cross(f.verts[2].co)) for f in fs if len(f.verts) == 3)) / 6
+        strays.append((len(fs), round(vol_k, 5), [round(c_, 2) for c_ in np.mean([f.calc_center_median()[:] for f in fs], 0)]))
+        assert vol_k < 0.01 and len(fs) < 100, f"stray piece too big to drop silently: {strays[-1]}"
+        drop_f += fs
+    bmesh.ops.delete(bm2, geom=drop_f, context='FACES')
+    bmesh.ops.delete(bm2, geom=[v for v in bm2.verts if not v.link_faces], context='VERTS')
+    bm2.to_mesh(pm); bm2.free(); pm.update()
+log(f"STRAYS dropped {len(strays)} slivers (faces, volume mm3, centre mm): {strays}")
 mat = bpy.data.materials.new("Print"); mat.diffuse_color = (0.85, 0.85, 0.85, 1); pm.materials.append(mat)
 
 # the same hoop from the original model (net included), in the print's frame, hidden: for side-by-side checks
