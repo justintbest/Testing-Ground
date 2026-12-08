@@ -8,12 +8,12 @@ One hoop from `BBall Hoop.3dm` / `BBall Hoop.blend` (the one at −Y), made into
 | Size | 41.9 × 113.3 × 127.0 mm (W × D × H) |
 | Solid | 1 shell, 0 open edges, 0 non-manifold edges, about 600,000 triangles |
 | Volume | 13.1 cm³ (about 16 g of PLA if printed solid; less with infill) |
-| Bed contact | about 790 mm², the whole base underside, flat at z = 0 |
+| Bed contact | about 785 mm², the whole base underside, flat at z = 0 |
 
 ## Files
 
-- `bball_hoop_print_5in.stl`: the print, in millimetres. Open it in Bambu Studio.
-  `bball_hoop_print_5in_stl.zip` is the same file zipped (on Drive too).
+- `bball_hoop_print_5in.stl`: the print, in millimetres. Open it in Bambu Studio. It's 30 MB (14.5 MB zipped),
+  too large for the Drive connector, so it's here only.
 - `bball_hoop_print_5in.blend`: the same print (`Hoop_print`), plus `Original_scaled`. That's the original hoop,
   net included, scaled into the same frame and hidden in the "Reference (original, scaled)" collection.
 - `build_print.py`, `build.log`: the build and its log. `check_print.py`: the builder's measurements and renders.
@@ -39,6 +39,20 @@ One hoop from `BBall Hoop.3dm` / `BBall Hoop.blend` (the one at −Y), made into
 Accuracy against the original: the base is within ±0.01 mm of the original. Thickened parts sit at the 0.36 mm
 offset; every point of the print is within 0.40 mm of the original surface. Only the net is missing.
 
+## Checks
+
+- **Builder's check:**
+  - `check_stl.py`: 1 shell, 0 open, non-manifold, unmatched or degenerate.
+  - `check_print.py` (log in `check.log`): wall thickness, overhangs, balance, and a comparison with the original.
+- **Independent review (print-reviewer agent): PASS on round 2.**
+  - Round 1 failed one point: the base, meant to be kept exactly, had grown by up to 0.18 mm, with voxel steps.
+    Fixed by giving the base an exact signed-distance surface. That also fixed a half-voxel shift of the whole print.
+  - Round 2 measured the base within ±0.01 mm of the original, and every thickened part 0.35–0.38 mm out. It found
+    no wall under 0.6 mm (the thinnest real part is the shot-clock panel at 0.715 mm), one connected piece, and
+    nothing missing but the net.
+  - Cosmetic only: a few under-0.2 mm lips and a 0.13 mm step along the base's bottom edge. They're below layer
+    and nozzle size.
+
 ## Printing (Bambu Studio)
 
 - **Orientation:** upright, as it comes in, standing on the base.
@@ -50,7 +64,7 @@ offset; every point of the print is within 0.40 mm of the original surface. Only
 
 ## Known issue: it will tip forward standing alone
 
-The centre of mass is about 3.7 mm in front of the base, because the boom, backboard and shot clock overhang it by
+The centre of mass is about 4 mm in front of the base, because the boom, backboard and shot clock overhang it by
 about 75 mm. It prints fine, because it's held to the bed. Once it's off the bed it won't stand on its own. Ways to
 fix that: glue the base to a small plate or block, or ask for a version with a thin display plate that runs under
 the backboard.
