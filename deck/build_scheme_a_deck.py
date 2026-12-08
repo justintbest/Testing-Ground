@@ -1,7 +1,7 @@
-"""Build an editable InDesign deck (IDML) for LV NBA Scheme A.
+"""Build an editable InDesign deck page (IDML) for LV NBA Scheme A.
 
-Page 1: bowl diagram (linked JPG) with headline seat counts as live text.
-Page 2: seat count table (linked vector PDF) with the tier key as live text.
+One 1200 x 675 pt page: the bowl diagram (linked JPG) and the seat count table
+(linked vector PDF) side by side, with the title and notes as live text.
 
 Images are LINKED, not embedded. Their paths are written for LINK_ROOT, the
 folder this repo is cloned to on the Windows PC. Rebuild with another root:
@@ -46,11 +46,7 @@ COLORS = {  # name -> RGB
 # name -> (font style, size, leading or None for auto, color, tracking)
 PSTYLES = {
     "Deck Kicker": ("Bold", 16, None, "Deck Gray", 100),
-    "Deck Title": ("Bold", 64, 58, "Deck Ink", 0),
-    "Deck Stat Big": ("Bold", 88, 84, "Deck Ink", 0),
-    "Deck Stat Label": ("Regular", 16, None, "Deck Gray", 75),
-    "Deck Row Value": ("Bold", 26, 26, "Deck Ink", 0),
-    "Deck Row Label": ("Regular", 15, 17, "Deck Ink", 0),
+    "Deck Title": ("Bold", 44, 44, "Deck Ink", 0),
     "Deck Footnote": ("Regular", 11, 13, "Deck Gray", 0),
 }
 
@@ -98,7 +94,7 @@ def read_seat_counts(pdf_path):
 # ---------------------------------------------------------------- layout
 class Layout:
     def __init__(self):
-        self.pages = [[], []]
+        self.pages = [[]]
         self.n = 0
 
     def _id(self, p):
@@ -124,63 +120,41 @@ class Layout:
 
 
 def build_layout(subtotals, grand):
+    """One page: title across the top, bowl render left, seat count table right."""
     L = Layout()
-    M = 56                     # outer margin
-    COL_W = 280                # left text column
-    AREA_X, AREA_Y = 376, 48   # right content area
-    AREA_W, AREA_H = W - M - AREA_X, H - 2 * AREA_Y
+    M = 56                      # outer margin
+    TOP = 164                   # content starts below the title
+    GAP = 32                    # between bowl and table
+    BOTTOM = H - 48
 
-    def header(page, title_lines):
-        L.rect(page, M, M, 48, 6, "Scheme Gold")
-        L.text(page, M, 78, COL_W, 24, "Deck Kicker", "SCHEME A")
-        L.text(page, M, 108, COL_W, 134, "Deck Title", title_lines)
+    L.rect(0, M, M, 48, 6, "Scheme Gold")
+    L.text(0, M, 76, 600, 24, "Deck Kicker", "SCHEME A")
+    L.text(0, M, 104, W - 2 * M, 52, "Deck Title", "SEATING BOWL & SEAT COUNT")
 
-    # Page 1: bowl diagram
-    header(0, ["SEATING", "BOWL"])
-    L.text(0, M, 262, COL_W, 92, "Deck Stat Big", f"{grand:,}")
-    L.text(0, M, 358, COL_W, 24, "Deck Stat Label", "TOTAL SEATS")
-    L.rect(0, M, 398, COL_W, 1, "Deck Rule")
-    rows = [
-        (subtotals["standard"], "Standard seating"),
-        (subtotals["suites"], "Luxury suites"),
-        (subtotals["boxes"], "Theater & loge boxes, lofts"),
-        (subtotals["club"], "Courtside, floor & club seats"),
-    ]
-    for i, (n, label) in enumerate(rows):
-        y = 414 + i * 46
-        L.text(0, M, y, 96, 30, "Deck Row Value", f"{n:,}")
-        L.text(0, M + 104, y + 2, COL_W - 104, 38, "Deck Row Label", label)
-    L.text(0, M, 604, COL_W, 30, "Deck Footnote",
-           "Seat counts do not yet include ADA positions; to be added as the layout is finalized.")
+    # Table: region of the PDF page in points (top-left origin), cropped to the
+    # table itself; its footnotes become live text under the bowl.
+    tx0, ty0, tx1, ty1 = 101, 72, 619, 537
+    s = (BOTTOM - TOP) / (ty1 - ty0)
+    tw, th = (tx1 - tx0) * s, (ty1 - ty0) * s
+    table_x = W - M - tw
+    L.graphic(0, table_x, TOP, tw, th, TABLE_FILE, "pdf", (833.68, 644.21), (tx0, ty0), s)
 
+    # Bowl: crop to the stadium plus a little white, fit the space left of the table.
     bowl = Image.open(REPO / BOWL_FILE)
     assert bowl.info.get("dpi", (72, 72))[0] == 72  # 1 px = 1 pt in GraphicBounds
     gray = bowl.convert("L").point(lambda v: 255 if v < 243 else 0)
     bx0, by0, bx1, by1 = gray.getbbox()
-    pad = 40
+    pad = 24
     cx, cy, cw, ch = bx0 - pad, by0 - pad, bx1 - bx0 + 2 * pad, by1 - by0 + 2 * pad
-    s = min(AREA_W / cw, AREA_H / ch)
-    fw, fh = cw * s, ch * s
-    L.graphic(0, AREA_X + (AREA_W - fw) / 2, AREA_Y + (AREA_H - fh) / 2, fw, fh,
-              BOWL_FILE, "jpeg", bowl.size, (cx, cy), s)
+    note_h = 44
+    area_w, area_h = table_x - GAP - M, BOTTOM - TOP - note_h
+    s = min(area_w / cw, area_h / ch)
+    bw, bh = cw * s, ch * s
+    L.graphic(0, M, TOP + (area_h - bh) / 2, bw, bh, BOWL_FILE, "jpeg", bowl.size, (cx, cy), s)
 
-    # Page 2: seat count table
-    header(1, ["SEAT", "COUNT"])
-    L.text(1, M, 262, COL_W, 24, "Deck Kicker", "SEATING TIER (ST)")
-    for i, (k, name) in enumerate([("D", "Diamond"), ("G", "Gold"), ("S", "Silver"), ("B", "Bronze")]):
-        y = 294 + i * 34
-        L.text(1, M, y, 32, 30, "Deck Row Value", k)
-        L.text(1, M + 40, y + 6, COL_W - 40, 22, "Deck Row Label", name)
-    L.text(1, M, 604, COL_W, 30, "Deck Footnote",
-           "Seat counts do not yet include ADA positions; to be added as the layout is finalized.")
-
-    # Table region of the PDF page (points, top-left origin), footnotes cropped
-    # off because they are live text on the left now.
-    tx0, ty0, tx1, ty1 = 101, 72, 619, 537
-    s = min(AREA_W / (tx1 - tx0), AREA_H / (ty1 - ty0))
-    fw, fh = (tx1 - tx0) * s, (ty1 - ty0) * s
-    L.graphic(1, AREA_X + (AREA_W - fw) / 2, AREA_Y + (AREA_H - fh) / 2, fw, fh,
-              TABLE_FILE, "pdf", (833.68, 644.21), (tx0, ty0), s)
+    L.text(0, M, BOTTOM - note_h + 8, area_w, note_h - 8, "Deck Footnote", [
+        "ST = Seating tier: D = Diamond, G = Gold, S = Silver, B = Bronze. "
+        "Seat counts do not yet include ADA positions; to be added as the layout is finalized."])
     return L
 
 
@@ -255,7 +229,7 @@ def story_xml(it):
 
 
 def build_idml(L, link_root):
-    spreads = [("ub", "uc"), ("ud", "ue")]
+    spreads = [(f"ub{i}", f"uc{i}") for i in range(len(L.pages))]
     stories = [it for page in L.pages for it in page if it["kind"] == "text"]
     parts = {}
 
