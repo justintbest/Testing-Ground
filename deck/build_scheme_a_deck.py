@@ -126,6 +126,9 @@ def build_layout(subtotals, grand):
     TOP = 164                   # content starts below the title
     GAP = 32                    # between bowl and table
     BOTTOM = H - 48
+    TABLE_SCALE = 0.85          # seat count table, relative to the PDF's own size
+    note_h = 44                 # footnote under the bowl
+    mid_y = TOP + (BOTTOM - TOP - note_h) / 2   # bowl and table share this centre line
 
     L.rect(0, M, M, 48, 6, "Scheme Gold")
     L.text(0, M, 76, 600, 24, "Deck Kicker", "SCHEME A")
@@ -134,10 +137,10 @@ def build_layout(subtotals, grand):
     # Table: region of the PDF page in points (top-left origin), cropped to the
     # table itself; its footnotes become live text under the bowl.
     tx0, ty0, tx1, ty1 = 101, 72, 619, 537
-    s = (BOTTOM - TOP) / (ty1 - ty0)
+    s = TABLE_SCALE
     tw, th = (tx1 - tx0) * s, (ty1 - ty0) * s
     table_x = W - M - tw
-    L.graphic(0, table_x, TOP, tw, th, TABLE_FILE, "pdf", (833.68, 644.21), (tx0, ty0), s)
+    L.graphic(0, table_x, mid_y - th / 2, tw, th, TABLE_FILE, "pdf", (833.68, 644.21), (tx0, ty0), s)
 
     # Bowl: crop to the stadium plus a little white, fit the space left of the table.
     bowl = Image.open(REPO / BOWL_FILE)
@@ -146,11 +149,10 @@ def build_layout(subtotals, grand):
     bx0, by0, bx1, by1 = gray.getbbox()
     pad = 24
     cx, cy, cw, ch = bx0 - pad, by0 - pad, bx1 - bx0 + 2 * pad, by1 - by0 + 2 * pad
-    note_h = 44
     area_w, area_h = table_x - GAP - M, BOTTOM - TOP - note_h
     s = min(area_w / cw, area_h / ch)
     bw, bh = cw * s, ch * s
-    L.graphic(0, M, TOP + (area_h - bh) / 2, bw, bh, BOWL_FILE, "jpeg", bowl.size, (cx, cy), s)
+    L.graphic(0, M, mid_y - bh / 2, bw, bh, BOWL_FILE, "jpeg", bowl.size, (cx, cy), s)
 
     L.text(0, M, BOTTOM - note_h + 8, area_w, note_h - 8, "Deck Footnote", [
         "ST = Seating tier: D = Diamond, G = Gold, S = Silver, B = Bronze. "
