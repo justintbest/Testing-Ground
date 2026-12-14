@@ -1,0 +1,23 @@
+BOWL: 2636 objects, plan 104.39 x 122.43 m, highest point (top-row tread) 28.52 m
+TRUSSES: 8 Pratt trusses spanning x, 15 m apart, depth 9 m, bottom chord 33 m, top chord 42 m
+  RT1: at y = -52.50 m, span 65.83 m (x -32.91 to +32.91), 10 panels of 6.58 m, 23 members
+  RT2: at y = -37.50 m, span 94.51 m (x -47.25 to +47.25), 14 panels of 6.75 m, 31 members
+  RT3: at y = -22.50 m, span 103.00 m (x -51.50 to +51.50), 16 panels of 6.44 m, 35 members
+  RT4: at y = -7.50 m, span 104.39 m (x -52.20 to +52.20), 16 panels of 6.52 m, 35 members
+  RT5: at y = +7.50 m, span 104.39 m (x -52.20 to +52.20), 16 panels of 6.52 m, 35 members
+  RT6: at y = +22.50 m, span 103.00 m (x -51.50 to +51.50), 16 panels of 6.44 m, 35 members
+  RT7: at y = +37.50 m, span 94.96 m (x -47.48 to +47.48), 14 panels of 6.78 m, 31 members
+  RT8: at y = +52.50 m, span 66.54 m (x -33.27 to +33.27), 10 panels of 6.65 m, 23 members
+MEMBERS: 16 chords (dia 0.6 m, 1473 m total), 232 webs (dia 0.35 m, 2329 m total), 248 centerlines
+CLEARANCE: underside of bottom chord 32.70 m above the court, 4.18 m above the top-row tread
+WROTE bowl_option_b_trusses.3dm (Rhino 7 format): 3132 objects, 40 layers, 8 groups
+--- verify
+BOWL: 2636 meshes before, 2636 after, geometry + layer identical: True
+ADDED: {'Extrusion': 248, 'LineCurve': 248} | invalid or not solid: 0 | without render mesh: 0 | missing user text: 0
+   248  Roof Trusses (added) > Centerlines
+    16  Roof Trusses (added) > Chords
+   232  Roof Trusses (added) > Webs
+GROUPS: {'RT1': 46, 'RT2': 62, 'RT3': 70, 'RT4': 70, 'RT5': 70, 'RT6': 70, 'RT7': 62, 'RT8': 46}
+PRATT: diagonals sloping the wrong way: 0
+CLEARANCE: lowest truss point 32.700 m, bowl's highest point 28.524 m, gap 4.176 m
+UNITS: UnitSystem.Meters
