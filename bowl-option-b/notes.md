@@ -32,32 +32,50 @@ The cloud Blender is Blender 5.2.5 as the bpy module, with rhino3dm 8.35.0.
 
 # Roof trusses (`bowl_option_b_trusses.3dm`)
 
-This is the same bowl with long-span roof trusses added, built with `add_truss.py`. The bowl itself is unchanged; `verify_truss.py` checks this mesh by mesh.
+This is the same bowl with arched long-span roof trusses added, built with `add_truss.py`. The bowl itself is unchanged; `verify_truss.py` checks this mesh by mesh.
 
 ## Layout
-- **8 Pratt trusses** span the bowl's short way (x). They are 15 m apart along y.
+- **8 arched Pratt trusses** span the bowl's short way (x). They are 15 m apart along y.
 - Two of them straddle centre court at y = ±7.5 m, so a centre-hung board can hang between them.
 - Each truss bears at the bowl's back edge.
 
-| Truss | y (m) | Span (m) | Panels |
-|---|---|---|---|
-| RT1 / RT8 | ∓52.5 | 65.8 / 66.5 | 10 |
-| RT2 / RT7 | ∓37.5 | 94.5 / 95.0 | 14 |
-| RT3 / RT6 | ∓22.5 | 103.0 | 16 |
-| RT4 / RT5 | ∓7.5 | 104.4 | 16 |
+## Arch
+- Both chords are true circular arcs. The rise at midspan is span/8.
+- The top chord is the bottom chord's arc raised 9 m, so the verticals stay vertical and the depth is 9 m everywhere.
+- Shorter trusses rise less, so the roof reads as a shallow dome.
 
-- **Chords:** parallel, 9 m apart centre to centre (about span/12). The bottom chord is at 33.0 m and the top chord at 42.0 m.
-- **Clearance:** the underside of the bottom chord is 32.7 m above the court and 4.18 m above the top-row tread (28.52 m).
-  - A bottom chord at 30 m would have been at head height for people standing in the top row.
-- **Pipe sizes:** chords Ø 0.60 m, verticals and diagonals Ø 0.35 m. These are massing sizes, not engineered ones.
+| Truss | y (m) | Span (m) | Rise (m) | Bottom chord, ends → midspan (m) | Top of truss (m) | Panels |
+|---|---|---|---|---|---|---|
+| RT1 / RT8 | ∓52.5 | 65.8 / 66.5 | 8.2 / 8.3 | 33.0 → 41.2 / 41.3 | 50.5 / 50.6 | 10 |
+| RT2 / RT7 | ∓37.5 | 94.5 / 95.0 | 11.8 / 11.9 | 33.0 → 44.8 / 44.9 | 54.1 / 54.2 | 14 |
+| RT3 / RT6 | ∓22.5 | 103.0 | 12.9 | 33.0 → 45.9 | 55.2 | 16 |
+| RT4 / RT5 | ∓7.5 | 104.4 | 13.1 | 33.0 → 46.1 | 55.4 | 16 |
+
+## Clearance
+- The lowest points are at the bearings: 32.7 m above the court and 4.2 m above the top-row tread (28.52 m).
+- Clearance grows toward midspan. Over centre court the bottom chord is at 46 m.
+
+## Pipe sizes
+Chords are Ø 0.60 m; verticals and diagonals are Ø 0.35 m. These are massing sizes, not engineered ones.
+
+## Structural note
+With both chords arched and no tie, the supports must take outward thrust. The other options are tie rods across the bearings or one sliding bearing. This is for the structural engineer.
 
 ## In Rhino
 - **Layers:** `Roof Trusses (added)` has three sublayers:
-  - `Chords` and `Webs`: NURBS extrusions (capped round pipes, closed solids), with the material "Truss Steel".
-  - `Centerlines`: one line per member. Run `Pipe` or a structural plug-in on these to swap in real sections.
+  - `Chords`: smooth NURBS pipes along the arcs (revolved surfaces, ends open). Run `Cap` to close them if you need solids.
+  - `Webs`: capped round-pipe extrusions (closed solids).
+  - `Centerlines`: true arcs for the chords and lines for the webs. Run `Pipe` or a structural plug-in on these to swap in real sections.
+- **Material:** all pipes use "Truss Steel".
 - **Groups:** each truss is a group (RT1 to RT8), so one click selects a whole truss.
-- **Names and user text:** members are named like `RT4_Diagonal_03`. Each carries user text: `truss`, `member`, `length_m`, `diameter_m`. Use `GetUserText` or a block attribute report to pull lengths for a take-off.
-  - Total length: chords 1,473 m, webs 2,329 m.
+- **Names and user text:** members are named like `RT4_Diagonal_03`. Each carries user text: `truss`, `member`, `length_m` (arc length for chords), `diameter_m`.
+  - Total length: chords 1,534 m, webs 2,188 m.
+
+## Checks (`truss_build_and_verify.log`)
+- The bowl is identical, mesh by mesh.
+- Every pipe surface sits exactly one radius from its centreline, to 1e-13 m.
+- Every web member ends on a chord arc, to 1e-13 m.
+- Every diagonal slopes down toward midspan.
 
 ## Not included
 - Bracing between trusses, purlins and roof deck.
@@ -65,7 +83,11 @@ This is the same bowl with long-span roof trusses added, built with `add_truss.p
 - Columns under the bearing points.
 
 ## Changing it
-All the settings are at the top of `add_truss.py`: spacing, straddling or on the centre line, bottom chord height, depth, panel length, pipe sizes and end extension. Change them, then run:
+All the settings are at the top of `add_truss.py`:
+- `RISE_RATIO` sets the arch. 0.1 is gentler; 0 gives flat, parallel chords.
+- The others are spacing, bottom chord height, depth, panel length, pipe sizes and end extension.
+
+Change them, then run:
 
     python add_truss.py bowl_option_b_mesh.3dm bowl_option_b_trusses.3dm
     python verify_truss.py bowl_option_b_mesh.3dm bowl_option_b_trusses.3dm
