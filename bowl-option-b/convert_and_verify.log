@@ -1,0 +1,10 @@
+SCENE 'Scene': units METRIC METERS scale 1.0 -> Rhino Meters (x1.0)
+WROTE bowl_option_b_mesh.3dm (Rhino 7 format): 2636 mesh objects, 26123 polygons (0 n-gons split), 36 layers, 13 materials; skipped {}
+UNITS UnitSystem.Meters | objects 2636 | layers 36 | materials 13
+OBJECTS 3dm 2636 vs blender 2636 | in >1 collection: 0 | hidden in 3dm: 0
+FACES 3dm 26123 vs blender 26123 | VERTS 3dm 64407 vs blender 64407
+BBOX 3dm    [-52.197, -61.087, -0.0] [52.197, 61.341, 28.524]
+BBOX blend  [-52.197, -61.087, -0.0] [52.197, 61.341, 28.524]
+SIZE (m)    [104.394, 122.428, 28.524]
+NAMES match: True
+LAYER COUNTS match: True 
