@@ -59,6 +59,18 @@ To animate it, keyframe Time, or give it the driver `frame / fps`. Every frame i
 | | Smoothing (2) | Subdivision of the result |
 | Materials | Fabric Material, Hardware Material | Set to *Voile* and *Antique Brass* |
 
+## Demo video
+
+`renders/cloth_slider_demo.mp4` (10 s) shows the cloth in Solid shading while the sliders are dragged:
+1. Time goes from 0 to 3 s.
+2. Wind Speed goes from 3.5 to 6.5.
+3. Lightness goes from 3.0 to 1.4.
+4. Time goes on from 3 to 5.5 s.
+
+The cloud Blender has no screen, so the video isn't a screen capture:
+- The viewport frames are Workbench renders, the engine behind Solid shading.
+- The modifier panel beside them is drawn to match Blender's, showing the actual values that drove each frame.
+
 ## How it works
 
 These are node groups, all in the file.
